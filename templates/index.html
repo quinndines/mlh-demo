@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Chatbot</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-message.user {
+            background-color: #dbeafe;
+            /* Light blue for user messages */
+            align-self: flex-end;
+        }
+
+        .chat-message.gemini {
+            background-color: #fef9c3;
+            /* Light yellow for Gemini messages */
+            align-self: flex-start;
+        }
+    </style>
+</head>
+
+<body class="flex flex-col h-screen bg-gray-100 font-sans antialiased">
+    <header class="bg-blue-600 text-white p-4 shadow-md">
+        <h1 class="text-3xl font-bold text-center">Gemini Chatbot</h1>
+    </header>
+
+    <main class="flex-1 overflow-auto p-4 flex flex-col">
+        <div id="chat-window" class="flex-1 overflow-y-auto p-4 space-y-4 bg-white rounded-lg shadow-inner">
+            <!-- Chat messages will be appended here -->
+        </div>
+    </main>
+
+    <footer class="bg-gray-200 p-4 shadow-md">
+        <div class="flex space-x-2">
+            <input type="text" id="user-input"
+                class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Type your message...">
+            <button id="send-button"
+                class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200 ease-in-out shadow-md">Send</button>
+        </div>
+    </footer>
+
+    <script>
+        const chatWindow = document.getElementById("chat-window");
+        const userInput = document.getElementById("user-input");
+        const sendButton = document.getElementById("send-button");
+
+        sendButton.addEventListener("click", sendMessage);
+        userInput.addEventListener("keypress", function (event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+
+        function appendMessage(sender, message) {
+            const messageDiv = document.createElement("div");
+            messageDiv.classList.add("chat-message", sender, "p-3", "rounded-lg", "max-w-xs", "break-words");
+            messageDiv.textContent = message;
+            chatWindow.appendChild(messageDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight; // Auto-scroll to bottom
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (message === "") return;
+
+            appendMessage("user", message);
+            userInput.value = ""; // Clear input
+
+            try {
+                const response = await fetch("/send_message", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                const data = await response.json();
+                if (data.response) {
+                    appendMessage("gemini", data.response);
+                } else if (data.error) {
+                    appendMessage("gemini", `Error: ${data.error}`);
+                }
+            } catch (error) {
+                console.error("Error sending message:", error);
+                appendMessage("gemini", "Error: Could not connect to the server.");
+            }
+        }
+    </script>
+</body>
+
+</html>
